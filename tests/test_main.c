@@ -451,6 +451,27 @@ static void test_syntax(void) {
     CHECK(syntax_detect("script", "#!/usr/bin/env python3", 22) == syntax_by_name("Python"));
     CHECK(syntax_detect("run", "#!/bin/bash", 11) == syntax_by_name("Shell"));
     CHECK(syntax_detect("x.unknown", NULL, 0) == NULL);
+    hl("Lua", "x = 1 --[[ open", 0, h, &st);
+    CHECK(h[6] == HL_COMMENT && st != 0);
+    hl("Lua", "]] local y -- c", st, h, &st2);
+    CHECK(h[0] == HL_COMMENT && h[3] == HL_KEYWORD && h[12] == HL_COMMENT && st2 == 0);
+    hl("Odin", "x :: proc() { s := `raw /* x */ c :: 'a'", 0, h, &st);
+    CHECK(h[5] == HL_KEYWORD && h[19] == HL_STRING && h[24] != HL_COMMENT);
+    hl("Odin", "/* a /* b */ c */ cast", 0, h, &st);
+    CHECK(h[13] == HL_COMMENT && h[18] == HL_KEYWORD && st == 0);
+    CHECK(syntax_detect("main.odin", NULL, 0) == syntax_by_name("Odin"));
+    hl("SQL", "select * FROM t -- c", 0, h, &st);
+    CHECK(h[0] == HL_KEYWORD && h[9] == HL_KEYWORD && h[16] == HL_COMMENT);
+    hl("Kotlin", "/* a /* b */ c */ val", 0, h, &st);
+    CHECK(h[13] == HL_COMMENT && h[18] == HL_KEYWORD && st == 0);
+    hl("PHP", "$x = 1; # c", 0, h, &st);
+    CHECK(h[0] == HL_TYPE && h[8] == HL_COMMENT);
+    hl("YAML", "k: a#b # c", 0, h, &st);
+    CHECK(h[4] != HL_COMMENT && h[7] == HL_COMMENT);
+    CHECK(syntax_detect("a.tsx", NULL, 0) == syntax_by_name("TypeScript"));
+    CHECK(syntax_detect("Main.cs", NULL, 0) == syntax_by_name("c#"));
+    CHECK(syntax_detect("Gemfile", NULL, 0) == syntax_by_name("Ruby"));
+    CHECK(syntax_detect("s", "#!/usr/bin/env lua5.4", 21) == syntax_by_name("Lua"));
 }
 
 static void test_json(void) {

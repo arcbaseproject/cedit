@@ -89,6 +89,21 @@ static const struct {
     {"Python", "python", {"basedpyright-langserver", "--stdio", NULL}},
     {"Shell", "shellscript", {"bash-language-server", "start", NULL}},
     {"JavaScript", "javascript", {"typescript-language-server", "--stdio", NULL}},
+    {"TypeScript", "typescript", {"typescript-language-server", "--stdio", NULL}},
+    {"Java", "java", {"jdtls", NULL}},
+    {"C#", "csharp", {"csharp-ls", NULL}},
+    {"Kotlin", "kotlin", {"kotlin-language-server", NULL}},
+    {"Swift", "swift", {"sourcekit-lsp", NULL}},
+    {"Lua", "lua", {"lua-language-server", NULL}},
+    {"Ruby", "ruby", {"ruby-lsp", NULL}},
+    {"Ruby", "ruby", {"solargraph", "stdio", NULL}},
+    {"PHP", "php", {"intelephense", "--stdio", NULL}},
+    {"PHP", "php", {"phpactor", "language-server", NULL}},
+    {"Zig", "zig", {"zls", NULL}},
+    {"Odin", "odin", {"ols", NULL}},
+    {"SQL", "sql", {"sqls", NULL}},
+    {"YAML", "yaml", {"yaml-language-server", "--stdio", NULL}},
+    {"CSS", "css", {"vscode-css-language-server", "--stdio", NULL}},
     {"JSON", "json", {"vscode-json-language-server", "--stdio", NULL}},
     {"TOML", "toml", {"taplo", "lsp", "stdio", NULL}},
     {"Markdown", "markdown", {"marksman", "server", NULL}},
@@ -519,7 +534,9 @@ static Server *spawn_argv(Editor *e, const char *lang, char **argv,
 static char *find_root(const char *path) {
     static const char *const markers[] = {
         ".git", "compile_commands.json", ".clangd", "Cargo.toml", "go.mod",
-        "pyproject.toml", "setup.py", "package.json", NULL};
+        "pyproject.toml", "setup.py", "package.json", "tsconfig.json",
+        "pom.xml", "build.gradle", "build.gradle.kts", "Package.swift",
+        "Gemfile", "composer.json", "build.zig", "ols.json", NULL};
     char *real = realpath(path, NULL);
     Str dir = {0};
     str_appendz(&dir, real ? real : path);

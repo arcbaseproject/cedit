@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <string.h>
+#include <strings.h>
 
 enum {
     F_DQ = 1 << 0,        /* "strings" with backslash escapes */
@@ -16,6 +17,7 @@ enum {
     F_QUOTE_ML = 1 << 9,  /* quoted strings may span lines (shell) */
     F_SQ_RAW = 1 << 10,   /* no escapes in single quotes (shell) */
     F_NESTED_COMMENT = 1 << 11, /* nested block comments */
+    F_NOCASE = 1 << 12,   /* keywords match case-insensitively (SQL) */
 };
 
 enum {
@@ -96,10 +98,13 @@ static size_t scan_quote(const char *line, size_t len, size_t i, char q,
     return SIZE_MAX;
 }
 
-static bool in_list(const char *const *list, const char *w, size_t n) {
+static bool in_list(const char *const *list, const char *w, size_t n,
+                    bool nocase) {
     if (!list) return false;
     for (; *list; list++)
-        if (strlen(*list) == n && memcmp(*list, w, n) == 0) return true;
+        if (strlen(*list) == n &&
+            (nocase ? strncasecmp(*list, w, n) : memcmp(*list, w, n)) == 0)
+            return true;
     return false;
 }
 
@@ -203,13 +208,7 @@ static uint8_t generic(const Syntax *s, const char *line, size_t len,
             mark(hl, start, i, HL_COMMENT);
             continue;
         }
-        if ((starts_with(line, len, i, s->lc1) ||
-             starts_with(line, len, i, s->lc2)) &&
-            (!(s->flags & F_COMMENT_WS) || i == 0 ||
-             is_space((unsigned char)line[i - 1]))) {
-            mark(hl, i, len, HL_COMMENT);
-            return ST_NONE;
-        }
+        /* block first: Lua's "--[[" begins with its line comment "--" */
         if (starts_with(line, len, i, s->bc_start)) {
             size_t e = find(line, len, i + strlen(s->bc_start), s->bc_end);
             if (e == SIZE_MAX) {
@@ -220,6 +219,13 @@ static uint8_t generic(const Syntax *s, const char *line, size_t len,
             mark(hl, i, e, HL_COMMENT);
             i = e;
             continue;
+        }
+        if ((starts_with(line, len, i, s->lc1) ||
+             starts_with(line, len, i, s->lc2)) &&
+            (!(s->flags & F_COMMENT_WS) || i == 0 ||
+             is_space((unsigned char)line[i - 1]))) {
+            mark(hl, i, len, HL_COMMENT);
+            return ST_NONE;
         }
         if ((s->flags & F_TRIPLE) &&
             (starts_with(line, len, i, "\"\"\"") ||
@@ -296,9 +302,10 @@ static uint8_t generic(const Syntax *s, const char *line, size_t len,
         if (is_ident_start(c) && prev_sep) {
             size_t e = i + 1;
             while (e < len && is_ident((unsigned char)line[e])) e++;
-            if (in_list(s->keywords, line + i, e - i))
+            bool nc = s->flags & F_NOCASE;
+            if (in_list(s->keywords, line + i, e - i, nc))
                 mark(hl, i, e, HL_KEYWORD);
-            else if (in_list(s->types, line + i, e - i))
+            else if (in_list(s->types, line + i, e - i, nc))
                 mark(hl, i, e, HL_TYPE);
             i = e;
             continue;
@@ -437,7 +444,7 @@ static uint8_t makefile(const Syntax *s, const char *line, size_t len,
     while (w < end && !is_space((unsigned char)line[w]) && line[w] != ':' &&
            line[w] != '=' && line[w] != '(')
         w++;
-    if (in_list(make_directives, line + i, w - i)) {
+    if (in_list(make_directives, line + i, w - i, false)) {
         mark(hl, i, w, HL_KEYWORD);
         make_vars(line, w, end, hl);
         return ST_NONE;
@@ -598,6 +605,209 @@ static const Syntax languages[] = {
                    "console", "Error"),
      .lc1 = "//", .bc_start = "/*", .bc_end = "*/",
      .flags = F_DQ | F_SQ | F_BACKTICK},
+    {.name = "TypeScript",
+     .match = LIST(".ts", ".tsx", ".mts", ".cts"),
+     .keywords = LIST("break", "case", "catch", "class", "const",
+                      "continue", "debugger", "default", "delete", "do",
+                      "else", "export", "extends", "finally", "for",
+                      "function", "if", "import", "in", "instanceof", "let",
+                      "new", "return", "super", "switch", "this", "throw",
+                      "try", "typeof", "var", "void", "while", "with",
+                      "yield", "async", "await", "of", "static", "get",
+                      "set", "true", "false", "null", "undefined",
+                      "abstract", "as", "declare", "enum", "implements",
+                      "interface", "is", "keyof", "namespace", "private",
+                      "protected", "public", "readonly", "satisfies", "type",
+                      "infer"),
+     .types = LIST("string", "number", "boolean", "any", "unknown", "never",
+                   "object", "symbol", "bigint", "Array", "Object", "String",
+                   "Number", "Boolean", "Promise", "Map", "Set", "Record",
+                   "Partial", "Readonly", "Error", "console"),
+     .lc1 = "//", .bc_start = "/*", .bc_end = "*/",
+     .flags = F_DQ | F_SQ | F_BACKTICK},
+    {.name = "Java",
+     .match = LIST(".java"),
+     .keywords = LIST("abstract", "assert", "break", "case", "catch",
+                      "class", "continue", "default", "do", "else", "enum",
+                      "extends", "final", "finally", "for", "if",
+                      "implements", "import", "instanceof", "interface",
+                      "native", "new", "package", "private", "protected",
+                      "public", "record", "return", "sealed", "static",
+                      "super", "switch", "synchronized", "this", "throw",
+                      "throws", "transient", "try", "var", "volatile",
+                      "while", "yield", "true", "false", "null"),
+     .types = LIST("boolean", "byte", "char", "double", "float", "int",
+                   "long", "short", "void", "String", "Object", "Integer",
+                   "List", "Map", "Set"),
+     .lc1 = "//", .bc_start = "/*", .bc_end = "*/",
+     .flags = F_DQ | F_CHAR | F_TRIPLE},
+    {.name = "C#",
+     .match = LIST(".cs", ".csx"),
+     .keywords = LIST("abstract", "as", "async", "await", "base", "break",
+                      "case", "catch", "checked", "class", "const",
+                      "continue", "default", "delegate", "do", "else",
+                      "enum", "event", "explicit", "extern", "finally",
+                      "fixed", "for", "foreach", "get", "goto", "if",
+                      "implicit", "in", "init", "interface", "internal",
+                      "is", "lock", "namespace", "new", "operator", "out",
+                      "override", "params", "private", "protected", "public",
+                      "readonly", "record", "ref", "return", "sealed", "set",
+                      "sizeof", "static", "struct", "switch", "this",
+                      "throw", "try", "typeof", "unchecked", "unsafe",
+                      "using", "var", "virtual", "volatile", "where",
+                      "while", "yield", "true", "false", "null"),
+     .types = LIST("bool", "byte", "char", "decimal", "double", "dynamic",
+                   "float", "int", "long", "object", "sbyte", "short",
+                   "string", "uint", "ulong", "ushort", "void", "String",
+                   "List", "Task"),
+     .lc1 = "//", .bc_start = "/*", .bc_end = "*/",
+     .flags = F_DQ | F_CHAR | F_PREPROC},
+    {.name = "Kotlin",
+     .match = LIST(".kt", ".kts"),
+     .keywords = LIST("as", "break", "by", "class", "companion", "continue",
+                      "data", "do", "else", "enum", "false", "for", "fun",
+                      "if", "import", "in", "init", "inline", "interface",
+                      "internal", "is", "lateinit", "null", "object", "open",
+                      "override", "package", "private", "protected",
+                      "public", "return", "sealed", "super", "suspend",
+                      "this", "throw", "true", "try", "typealias", "val",
+                      "var", "when", "where", "while"),
+     .types = LIST("Any", "Boolean", "Byte", "Char", "Double", "Float", "Int",
+                   "Long", "Nothing", "Short", "String", "Unit", "List",
+                   "Map", "Set", "Array"),
+     .lc1 = "//",
+     .flags = F_DQ | F_CHAR | F_TRIPLE | F_NESTED_COMMENT},
+    {.name = "Swift",
+     .match = LIST(".swift"),
+     .keywords = LIST("as", "associatedtype", "async", "await", "break",
+                      "case", "catch", "class", "continue", "default",
+                      "defer", "deinit", "do", "else", "enum", "extension",
+                      "fallthrough", "false", "fileprivate", "for", "func",
+                      "guard", "if", "import", "in", "init", "inout",
+                      "internal", "is", "let", "nil", "open", "operator",
+                      "private", "protocol", "public", "repeat", "return",
+                      "self", "Self", "static", "struct", "subscript",
+                      "super", "switch", "throw", "throws", "true", "try",
+                      "typealias", "var", "where", "while"),
+     .types = LIST("Any", "Bool", "Character", "Double", "Float", "Int",
+                   "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8",
+                   "String", "Void", "Array", "Dictionary", "Set",
+                   "Optional"),
+     .lc1 = "//",
+     .flags = F_DQ | F_TRIPLE | F_NESTED_COMMENT},
+    {.name = "Lua",
+     .match = LIST(".lua", ".rockspec"),
+     .shebang = LIST("lua", "luajit"),
+     .keywords = LIST("and", "break", "do", "else", "elseif", "end",
+                      "false", "for", "function", "goto", "if", "in",
+                      "local", "nil", "not", "or", "repeat", "return",
+                      "then", "true", "until", "while"),
+     .types = LIST("print", "pairs", "ipairs", "require", "setmetatable",
+                   "getmetatable", "tostring", "tonumber", "type", "error",
+                   "pcall", "string", "table", "math", "io", "os"),
+     /* shortcut: --[==[ ]==] level forms not handled; add if needed */
+     .lc1 = "--", .bc_start = "--[[", .bc_end = "]]",
+     .flags = F_DQ | F_SQ},
+    {.name = "Ruby",
+     .match = LIST(".rb", ".rake", ".gemspec", ".ru", "Rakefile", "Gemfile",
+                   "Vagrantfile"),
+     .shebang = LIST("ruby"),
+     .keywords = LIST("BEGIN", "END", "alias", "and", "begin", "break",
+                      "case", "class", "def", "defined", "do", "else",
+                      "elsif", "end", "ensure", "false", "for", "if", "in",
+                      "module", "next", "nil", "not", "or", "redo",
+                      "rescue", "retry", "return", "self", "super", "then",
+                      "true", "undef", "unless", "until", "when", "while",
+                      "yield", "require", "attr_accessor", "attr_reader",
+                      "puts"),
+     .types = LIST("Array", "Hash", "String", "Integer", "Float", "Symbol",
+                   "Proc", "Struct", "Kernel"),
+     .lc1 = "#",
+     .flags = F_DQ | F_SQ},
+    {.name = "PHP",
+     .match = LIST(".php", ".phtml"),
+     .shebang = LIST("php"),
+     .keywords = LIST("abstract", "and", "as", "break", "case", "catch",
+                      "class", "clone", "const", "continue", "declare",
+                      "default", "do", "echo", "else", "elseif", "enum",
+                      "extends", "final", "finally", "fn", "for", "foreach",
+                      "function", "global", "if", "implements", "include",
+                      "instanceof", "interface", "match", "namespace", "new",
+                      "or", "print", "private", "protected", "public",
+                      "readonly", "require", "return", "static", "switch",
+                      "throw", "trait", "try", "use", "while", "yield",
+                      "true", "false", "null"),
+     .types = LIST("array", "bool", "float", "int", "mixed", "object",
+                   "string", "void", "self", "parent"),
+     .lc1 = "//", .lc2 = "#", .bc_start = "/*", .bc_end = "*/",
+     .flags = F_DQ | F_SQ | F_SHELLVAR},
+    {.name = "Zig",
+     .match = LIST(".zig", ".zon"),
+     .keywords = LIST("addrspace", "align", "allowzero", "and", "anyframe",
+                      "asm", "break", "catch", "comptime", "const",
+                      "continue", "defer", "else", "enum", "errdefer",
+                      "error", "export", "extern", "fn", "for", "if",
+                      "inline", "noalias", "noinline", "or", "orelse",
+                      "packed", "pub", "resume", "return", "struct",
+                      "suspend", "switch", "test", "threadlocal", "try",
+                      "union", "unreachable", "usingnamespace", "var",
+                      "volatile", "while", "true", "false", "null",
+                      "undefined"),
+     .types = LIST("i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16",
+                   "u32", "u64", "u128", "usize", "f16", "f32", "f64",
+                   "f128", "bool", "void", "anyerror", "anyopaque", "anytype",
+                   "noreturn", "type", "comptime_int", "comptime_float"),
+     .lc1 = "//",
+     .flags = F_DQ | F_CHAR},
+    {.name = "Odin",
+     .match = LIST(".odin"),
+     .keywords = LIST("asm", "auto_cast", "bit_set", "break", "case",
+                      "cast", "context", "continue", "defer", "distinct",
+                      "do", "dynamic", "else", "enum", "fallthrough", "false",
+                      "for", "foreign", "if", "import", "in", "map", "nil",
+                      "not_in", "or_else", "or_return", "or_break",
+                      "or_continue", "package", "proc", "return", "struct",
+                      "switch", "transmute", "true", "union", "using",
+                      "when", "where"),
+     .types = LIST("bool", "b8", "b16", "b32", "b64", "int", "i8", "i16",
+                   "i32", "i64", "i128", "uint", "u8", "u16", "u32", "u64",
+                   "u128", "uintptr", "f16", "f32", "f64", "complex64",
+                   "complex128", "quaternion256", "rune", "string", "cstring",
+                   "rawptr", "typeid", "any"),
+     .lc1 = "//",
+     .flags = F_DQ | F_CHAR | F_BACKTICK | F_NESTED_COMMENT},
+    {.name = "SQL",
+     .match = LIST(".sql"),
+     .keywords = LIST("add", "all", "alter", "and", "as", "asc", "begin",
+                      "between", "by", "case", "commit", "constraint",
+                      "create", "cross", "default", "delete", "desc",
+                      "distinct", "drop", "else", "end", "exists", "foreign",
+                      "from", "full", "group", "having", "if", "in", "index",
+                      "inner", "insert", "into", "is", "join", "key", "left",
+                      "like", "limit", "not", "null", "offset", "on", "or",
+                      "order", "outer", "primary", "references", "returning",
+                      "right", "rollback", "select", "set", "table", "then",
+                      "transaction", "union", "unique", "update", "values",
+                      "view", "when", "where", "with", "true", "false"),
+     .types = LIST("int", "integer", "bigint", "smallint", "serial",
+                   "boolean", "char", "varchar", "text", "date", "time",
+                   "timestamp", "numeric", "decimal", "real", "float",
+                   "double", "blob", "json", "jsonb", "uuid"),
+     .lc1 = "--", .bc_start = "/*", .bc_end = "*/",
+     .flags = F_DQ | F_SQ | F_SQ_RAW | F_NOCASE},
+    {.name = "YAML",
+     .match = LIST(".yaml", ".yml", ".clang-format", ".clang-tidy"),
+     .keywords = LIST("true", "false", "null", "yes", "no", "on", "off",
+                      "True", "False", "Null"),
+     .lc1 = "#",
+     .flags = F_DQ | F_SQ | F_SQ_RAW | F_COMMENT_WS},
+    {.name = "CSS",
+     .match = LIST(".css", ".scss", ".less"),
+     .keywords = LIST("important", "media", "import", "keyframes", "font",
+                      "supports", "layer", "container", "from", "to",
+                      "inherit", "initial", "unset", "none", "auto"),
+     .bc_start = "/*", .bc_end = "*/",
+     .flags = F_DQ | F_SQ},
     {.name = "JSON",
      .match = LIST(".json", ".jsonc", ".geojson", ".webmanifest"),
      .keywords = LIST("true", "false", "null"),
@@ -620,8 +830,9 @@ static const Syntax languages[] = {
 const char *syntax_name(const Syntax *s) { return s ? s->name : "Text"; }
 
 const char *syntax_names(void) {
-    return "C, C++, Rust, Go, Goose, Python, Shell, JavaScript, JSON, TOML, "
-           "Markdown, Makefile";
+    return "C, C++, Rust, Go, Goose, Python, Shell, JavaScript, TypeScript, "
+           "Java, C#, Kotlin, Swift, Lua, Ruby, PHP, Zig, Odin, SQL, YAML, "
+           "CSS, JSON, TOML, Markdown, Makefile";
 }
 
 const Syntax *syntax_by_name(const char *name) {

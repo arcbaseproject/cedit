@@ -42,9 +42,11 @@ The name is a working title.
 - **Language servers.** Install clangd and open a C file: you get
   underlined errors, a completion popup, go-to-definition and hover.
   Cedit also starts rust-analyzer, gopls, pylsp, bash-language-server,
-  typescript-language-server, taplo and marksman when it finds them.
+  typescript-language-server, jdtls, zls, lua-language-server and more
+  (see [CONFIGURATION.md](docs/CONFIGURATION.md)) when it finds them.
 - **Syntax highlighting** for C, C++, Rust, Go, Goose, Python, Shell,
-  JavaScript, JSON, TOML, Markdown and Makefiles.
+  JavaScript, TypeScript, Java, C#, Kotlin, Swift, Lua, Ruby, PHP, Zig,
+  Odin, SQL, YAML, CSS, JSON, TOML, Markdown and Makefiles.
 - **Editing tools.** Undo and redo, selections, incremental and regex
   search, query-replace, auto-indent, bracket and quote pairing, several
   open buffers, a recent-files list, a file tree sidebar and mouse

@@ -42,7 +42,7 @@ palette.
 When you open a file, cedit starts the language server for its language
 if one is installed in `PATH`. There is one server per language, rooted
 at the nearest directory containing `.git`, `compile_commands.json`,
-`Cargo.toml`, `go.mod`, `pyproject.toml`, `package.json` and similar
+`Cargo.toml`, `go.mod`, `pyproject.toml`, `package.json`, `pom.xml`, `build.zig` and similar
 markers.
 
 | Language | Default server (first one found) |
@@ -54,6 +54,19 @@ markers.
 | Python | `pylsp`, `pyright-langserver --stdio`, `basedpyright-langserver --stdio` |
 | Shell | `bash-language-server start` |
 | JavaScript | `typescript-language-server --stdio` |
+| TypeScript | `typescript-language-server --stdio` |
+| Java | `jdtls` |
+| C# | `csharp-ls` |
+| Kotlin | `kotlin-language-server` |
+| Swift | `sourcekit-lsp` |
+| Lua | `lua-language-server` |
+| Ruby | `ruby-lsp`, `solargraph stdio` |
+| PHP | `intelephense --stdio`, `phpactor language-server` |
+| Zig | `zls` |
+| Odin | `ols` |
+| SQL | `sqls` |
+| YAML | `yaml-language-server --stdio` |
+| CSS | `vscode-css-language-server --stdio` |
 | JSON | `vscode-json-language-server --stdio` |
 | TOML | `taplo lsp stdio` |
 | Markdown | `marksman server` |
