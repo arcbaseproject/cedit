@@ -1,5 +1,5 @@
 Name:           cedit
-Version:        1.4.0
+Version:        1.4.1
 Release:        1%{?dist}
 Summary:        Small terminal text editor with nano keys and language-server support
 License:        GPL-3.0-or-later
@@ -35,6 +35,9 @@ make test
 %{_pkgdocdir}/
 
 %changelog
+* Sat Dec 19 2026 arcbaseproject - 1.4.1-1
+- Update to 1.4.1: language server and updater fixes
+
 * Sat Nov 28 2026 arcbaseproject - 1.4.0-1
 - Update to 1.4.0: syntax highlighting and language servers for 13 more languages
 

@@ -1,6 +1,6 @@
 # Maintainer: arcbaseproject
 pkgname=cedit
-pkgver=1.4.0
+pkgver=1.4.1
 pkgrel=1
 pkgdesc='Small terminal text editor with nano keys, Emacs keys and language-server support'
 arch=('x86_64' 'aarch64')
@@ -12,7 +12,7 @@ optdepends=('clang: C/C++ language server (clangd)'
             'gopls: Go language server'
             'python-lsp-server: Python language server')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('85b4fe3b2ae9095d34e52f9ebe97f7d88246aba5e1e6237c92f5064fea7e6e1a')
+sha256sums=('28464f7b2a9b404660512f2d199b59075cdd4cd5b4b51cc95f4c835f97df7df7')
 
 build() {
   cd "$pkgname-$pkgver"

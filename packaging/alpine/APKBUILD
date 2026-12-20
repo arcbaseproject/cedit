@@ -1,6 +1,6 @@
 # Maintainer: arcbaseproject <arcbaseproject@users.noreply.github.com>
 pkgname=cedit
-pkgver=1.4.0
+pkgver=1.4.1
 pkgrel=0
 pkgdesc="Small terminal text editor with nano keys and language-server support"
 url="https://github.com/arcbaseproject/cedit"
@@ -22,5 +22,5 @@ package() {
 }
 
 sha512sums="
-fbbb68fa1998d8286a1f06e11095ebdcbee770ec752ada57711701d829160af66024cee8fc18b045d4c68dd090320b97cbe19f4568f499c02f136009b71a2540  $pkgname-$pkgver.tar.gz
+f8e18ee370e328c449b6fe052e54d62c3e4a1ce84dbf97feb903a11635cd76d8ca055420655f3ee3b5615be09fcccebb4a627e21b7faefc7f5bd417d793e6663  $pkgname-$pkgver.tar.gz
 "
