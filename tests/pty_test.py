@@ -338,6 +338,16 @@ check("completion inserted choice", "apricot" in data, repr(data))
 check("diagnostic position UTF-16 -> bytes", "\U0001F600 XBAD" in data, repr(data))
 check("definition jumped", data.startswith("def Ztarget"), repr(data))
 check("editor exits with server running", code == 0, f"code={code}")
+
+# write-file gives a new buffer its language server
+s = Session()
+s.send("x = BAD\n")
+s.out = b""
+s.send(C("x") + C("w"))
+s.send("saved.py\r", 1.0)
+check("write-file starts language server", b"E1 W0" in s.out, s.out[-300:])
+s.send(C("x") + C("c"))
+check("exit after write-file", s.wait() == 0)
 os.remove(TMP + "/cfg/cedit/config")
 
 os.system(f"chmod -R u+w '{TMP}'; rm -rf '{TMP}'")

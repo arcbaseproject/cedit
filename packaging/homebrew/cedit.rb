@@ -1,8 +1,8 @@
 class Cedit < Formula
   desc "Small terminal text editor with nano keys and language-server support"
   homepage "https://github.com/arcbaseproject/cedit"
-  url "https://github.com/arcbaseproject/cedit/archive/refs/tags/v1.2.0.tar.gz"
-  sha256 "418199face4b83b5ad03a6e07f8ef9bf5afd631664924a127e215e23198daf3f"
+  url "https://github.com/arcbaseproject/cedit/archive/refs/tags/v1.4.0.tar.gz"
+  sha256 "85b4fe3b2ae9095d34e52f9ebe97f7d88246aba5e1e6237c92f5064fea7e6e1a"
   license "GPL-3.0-or-later"
   head "https://github.com/arcbaseproject/cedit.git", branch: "main"
 

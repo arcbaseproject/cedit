@@ -91,7 +91,8 @@ cursor-line message shown at the bottom), completion (`M-/`), go to
 definition (`M-.`, back with `M-,`) and hover (`C-c h`).
 `M-x lsp-status` lists the servers. `M-x lsp-restart` restarts a crashed
 server; a server that exits is not restarted automatically. Documents
-are sent in full 300 ms after you stop typing.
+are sent in full 300 ms after you stop typing. Files over 8 MB get no
+language server.
 
 ## Key bindings
 

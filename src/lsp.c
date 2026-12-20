@@ -22,6 +22,7 @@
 #define SYNC_DELAY 0.3          /* seconds after the last key */
 #define REQUEST_TIMEOUT 5.0
 #define MAX_ITEMS 2000
+#define MAX_DOC (8u << 20)     /* bigger files get no language server */
 
 typedef struct {
     char *lang;
@@ -260,6 +261,10 @@ static void flush(Editor *e, Server *s) {
         }
         off += (size_t)w;
     }
+    if (s->wbuf.len - off > 2 * (size_t)MAX_MSG) { /* server stopped reading */
+        server_died(e, s);
+        return;
+    }
     if (off) {
         memmove(s->wbuf.data, s->wbuf.data + off, s->wbuf.len - off);
         s->wbuf.len -= off;
@@ -341,7 +346,9 @@ static void send_open(Editor *e, Doc *d) {
 }
 
 static void send_change(Editor *e, Doc *d) {
-    if (d->sent == d->b->version || d->s->dead) return;
+    /* Full-text sync: only the newest copy matters, so never queue one
+     * behind a server that is still starting. */
+    if (d->sent == d->b->version || d->s->dead || !d->s->ready) return;
     Str p = {0};
     str_appendz(&p, "{\"textDocument\":{\"uri\":");
     json_quote(&p, d->uri, strlen(d->uri));
@@ -696,6 +703,10 @@ static Server *server_for(Editor *e, Buffer *b) {
 void lsp_buffer_opened(Editor *e, Buffer *b) {
     Lsp *L = state(e);
     if (L->disabled || !b->path || !b->syntax || doc_of(L, b)) return;
+    if (buffer_len(b) > MAX_DOC) { /* full-text sync on every pause is too slow */
+        editor_message(e, "File over %u MB: language server off", MAX_DOC >> 20);
+        return;
+    }
     Server *s = server_for(e, b);
     if (!s) return;
     L->docs = xreallocarray(L->docs, L->ndocs + 1, sizeof *L->docs);

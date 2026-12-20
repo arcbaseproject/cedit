@@ -10,7 +10,7 @@
 #include "cedit/script.h"
 
 #ifndef CEDIT_VERSION
-#define CEDIT_VERSION "1.4.0"
+#define CEDIT_VERSION "1.4.1"
 #endif
 
 static void usage(FILE *out) {

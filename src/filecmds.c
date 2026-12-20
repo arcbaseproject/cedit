@@ -207,6 +207,9 @@ static bool write_file_prompt(Editor *e, Buffer *b) {
         editor_unique_name(e, b);
         const Syntax *syn = syntax_detect(path, NULL, 0);
         if (syn) buffer_set_syntax(b, syn);
+        /* new path (and maybe language): reopen under the new URI */
+        lsp_buffer_closed(e, b);
+        lsp_buffer_opened(e, b);
     }
     free(path);
     return ok;

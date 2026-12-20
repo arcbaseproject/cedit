@@ -13,6 +13,8 @@
 #   --quiet             print errors only (log goes to the update log)
 #
 # A new version is installed only if it builds and its unit tests pass.
+# Source comes from the release tag vX.Y.Z named in VERSION, never from
+# the tip of main.
 # Auto-update runs `cedit-update --check-update` once a day: it downloads
 # VERSION from raw.githubusercontent.com and rebuilds when it changed.
 # `cedit update` runs the same check by hand.
@@ -21,7 +23,6 @@ set -eu
 REPO="arcbaseproject/cedit"
 BRANCH="main"
 RAW="https://raw.githubusercontent.com/$REPO/$BRANCH"
-TARBALL="https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
 
 if [ "$(id -u)" -eq 0 ]; then PREFIX="/usr/local"; else PREFIX="$HOME/.local"; fi
 LUA=0
@@ -176,14 +177,16 @@ fi
 # ---- check for a new version ----
 
 mkdir -p "$STATE"
-if [ "$MODE" = check ]; then
-    [ "$QUIET" -eq 1 ] && exec >>"$LOG" 2>&1
-    echo "== $(date '+%Y-%m-%d %H:%M:%S') update check"
+[ "$MODE" = check ] && [ "$QUIET" -eq 1 ] && exec >>"$LOG" 2>&1
+if [ -z "${CEDIT_SOURCE_DIR:-}" ]; then
+    [ "$MODE" = check ] && echo "== $(date '+%Y-%m-%d %H:%M:%S') update check"
     remote="$(fetch "$RAW/VERSION")" || die "cannot fetch $RAW/VERSION"
     remote="$(printf '%s' "$remote" | tr -d ' \r\n')"
-    current="$(installed_version)"
     case "$remote" in ''|*[!0-9A-Za-z.+-]*) die "bad VERSION from GitHub: '$remote'" ;; esac
-    if [ "$remote" = "$current" ]; then
+fi
+if [ "$MODE" = check ]; then
+    current="$(installed_version)"
+    if [ "${remote:-}" = "$current" ]; then
         echo "up to date ($current)"
         exit 0
     fi
@@ -205,17 +208,28 @@ fi
 [ -n "$CC" ] || die "need a C compiler (cc, gcc or clang)"
 
 LOCK="$STATE/update.lock"
-mkdir "$LOCK" 2>/dev/null || die "another install/update is running ($LOCK)"
+if ! mkdir "$LOCK" 2>/dev/null; then
+    # a run killed hard (power loss, SIGKILL) leaves the lock behind
+    owner="$(cat "$LOCK/pid" 2>/dev/null || true)"
+    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+        die "another install/update is running (pid $owner)"
+    fi
+    say "Removing stale lock $LOCK"
+    rm -rf "$LOCK"
+    mkdir "$LOCK" 2>/dev/null || die "another install/update is running ($LOCK)"
+fi
+echo $$ >"$LOCK/pid"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"; rmdir "$LOCK" 2>/dev/null || true' EXIT INT TERM
+trap 'rm -rf "$WORK" "$LOCK"' EXIT INT TERM
 
 if [ -n "${CEDIT_SOURCE_DIR:-}" ]; then # local testing
     cp -R "$CEDIT_SOURCE_DIR" "$WORK/src"
     rm -rf "$WORK/src/build" "$WORK/src/cedit"
     SRC="$WORK/src"
 else
-    say "Downloading $REPO ($BRANCH)..."
-    fetch "$TARBALL" "$WORK/src.tar.gz" || die "download failed"
+    say "Downloading $REPO v$remote..."
+    fetch "https://github.com/$REPO/archive/refs/tags/v$remote.tar.gz" \
+        "$WORK/src.tar.gz" || die "download of tag v$remote failed"
     tar -xzf "$WORK/src.tar.gz" -C "$WORK"
     SRC="$(find "$WORK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 fi

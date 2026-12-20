@@ -6,13 +6,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "cedit";
-  version = "1.2.0";
+  version = "1.4.0";
 
   src = fetchFromGitHub {
     owner = "arcbaseproject";
     repo = "cedit";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-tnQQDBc2a6oYhmFCzN838tJ4MsbfIsz0+L0BcbSuy/o=";
+    hash = "sha256-KPq9EgCxVuqg1xgk4DYt8w4txzfl4tSgXi7HWou+/RU=";
   };
 
   makeFlags = [ "PREFIX=${placeholder "out"}" ];
